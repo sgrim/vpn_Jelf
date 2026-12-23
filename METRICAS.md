@@ -2,6 +2,19 @@
 
 **Entorno de todas las cifras:** AMD Ryzen 7 4700U (8 núcleos), 5 GB de RAM, WSL2 anidado (núcleo 5.10.102.1-microsoft-standard-WSL2), docker con dos o tres contenedores en la MISMA máquina unidos por veth; JVM 21.0.11 y gcc 14.2.0 solo para las herramientas. El receptor del par corre en la misma CPU que el emisor (la veth ejecuta su trabajo en la CPU de quien envía), así que NO son cifras de dos máquinas ni de una NIC real, y no se midió ARM ni RISC-V reales. El ruido entre ejecuciones del banco es de ±10 % (a veces ±30 %): una diferencia menor que eso no es una diferencia. Reproducir: `tools/bench_tunnel.sh [segundos]` (iperf3 TCP) y `build/jvpn bench` (en memoria).
 
+## Con el cifrado por hardware (2026-12-23): las cifras vigentes
+
+`tools/bench_tunnel.sh`, máquina libre, dos corridas de 8 s por fila. Las tablas de abajo son de 2026-11-26.
+
+| iperf3 TCP, MTU 1420 | Mbit/s | Frente al kernel |
+|---|---:|---:|
+| WireGuard del kernel ↔ kernel | 681-783 | 100 % |
+| **jvpn** → kernel (subida) | 390-401 (antes 285-313) | ≈ 55 % |
+| **jvpn** ← kernel (bajada) | 640-642 (antes 282-301) | ≈ 90 % |
+| jvpn → kernel, 4 flujos (suma) | 401 (antes 290-312) | ≈ 55 % |
+
+**Causa:** ChaCha20-Poly1305 con los núcleos del compilador (`edge_Jelf` AUDITORIA.md 40). jvpn sigue por debajo del kernel; de su CPU, el 84 % es ya modo núcleo (llamadas al sistema y el receptor, que corre en la misma CPU): 3 118 de 3 710 ticks.
+
 ## Resumen: el kernel es más rápido
 
 | | Mbit/s (iperf3 TCP, 1 flujo, MTU 1420) | Frente al kernel |
